@@ -55,6 +55,7 @@ document.getElementById('q').addEventListener('input',function(e){{
  document.querySelectorAll('section').forEach(function(s){{var any=false;s.querySelectorAll('li').forEach(function(li){{var m=!v||li.textContent.indexOf(v)>-1;li.hidden=!m;if(m)any=true}});s.hidden=!any}})
 }});
 </script>'''
+page='<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}img{max-width:100%}</style>'+page+"</html>"
 open("copy_page.html","w",encoding="utf-8").write(page)
 txt="\n\n".join(f"## {t}\n\n"+"\n\n".join(("\n".join(x) if isinstance(x,list) else ((x[0]+": "+x[1]) if isinstance(x,tuple) else x)) for x in l) for i,t,l,n in secs)
 open("Mega_Furniture_Replies.txt","w",encoding="utf-8").write(txt+"\n")
