@@ -10,7 +10,23 @@ def row(x):
     if isinstance(x,tuple): lab,txt=x; return f'<li><span class="r"><b>{e(lab)}:</b> {e(txt)}</span><button type="button" data-t="{e(txt)}">نسخ</button></li>'
     return f'<li><span class="r">{e(x)}</span><button type="button" data-t="{e(x)}">نسخ</button></li>'
 nav="".join(f'<a href="#{i}">{(n+") " if n else "")}{e(t)}</a>' for i,t,l,n in secs)
-body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2><ul>{"".join(row(x) for x in l)}</ul></section>' for i,t,l,n in secs)
+COPY_ALL={"الضمان","شروط الدفع"}
+def flat(l):
+    lines=[]
+    for x in l:
+        if isinstance(x,dict):
+            lines.append((0,x["title"],False)); lines+= [(1,y,False) for y in x["sub"]]
+        elif x.endswith(":") and x is l[0] and len(l)>1 and not x.startswith(("المقدم","الباقي","طرق")):
+            lines.append((0,x,True))
+        else: lines.append((0,x,False))
+    return lines
+def row_all(l):
+    ls=flat(l); text="\n".join(("   ◦ " if lv else ("" if h else "• "))+t for lv,t,h in ls)
+    if ls and ls[0][2] and False: pass
+    text="\n".join((("      " if lv else "")+("◦ " if lv else ("" if h else "• ")))+t for lv,t,h in ls)
+    show="".join('<div'+(' class="ind"' if lv else '')+'>'+('<b>' if h else ('◦ ' if lv else '• '))+e(t)+('</b>' if h else '')+'</div>' for lv,t,h in ls)
+    return '<ul><li><span class="r">'+show+'</span><button type="button" data-t="'+e(text)+'">نسخ الكل</button></li></ul>'
+body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2>{row_all(l) if t in COPY_ALL else "<ul>"+"".join(row(x) for x in l)+"</ul>"}</section>' for i,t,l,n in secs)
 page=f'''<title>ردود Mega Furniture</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -33,6 +49,7 @@ ul{{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12
 li{{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}}
 .r{{min-width:0;font-weight:600;user-select:text}}
 .r b{{color:var(--acc)}}
+.ind{{padding-right:22px}}
 button{{flex:none;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:2px 14px}}
 button:hover,button:focus-visible{{background:var(--acc);color:var(--accfg);outline:none}}
 button.done{{background:var(--ok);border-color:var(--ok);color:var(--accfg)}}
