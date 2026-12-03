@@ -3,6 +3,9 @@ spec=importlib.util.spec_from_file_location("b","build.py"); b=importlib.util.mo
 e=html.escape
 secs=[("m%d"%i,t,l,None) for i,(t,l) in enumerate(b.main)]+[("s"+n,t,l,n) for n,t,l in b.sub]
 def row(x):
+    if isinstance(x,dict):
+        t="\n".join([x["title"]]+["- "+y for y in x["sub"]])
+        return '<li><span class="r"><b>'+e(x["title"])+'</b><br>'+"<br>".join("• "+e(y) for y in x["sub"])+'</span><button type="button" data-t="'+e(t)+'">نسخ</button></li>'
     if isinstance(x,list): return '<li><span class="r">'+'<br>'.join(e(y) for y in x)+'</span><button type="button" data-t="'+e("\n".join(x))+'">نسخ</button></li>'
     if isinstance(x,tuple): lab,txt=x; return f'<li><span class="r"><b>{e(lab)}:</b> {e(txt)}</span><button type="button" data-t="{e(txt)}">نسخ</button></li>'
     return f'<li><span class="r">{e(x)}</span><button type="button" data-t="{e(x)}">نسخ</button></li>'
@@ -57,5 +60,5 @@ document.getElementById('q').addEventListener('input',function(e){{
 </script>'''
 page='<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}img{max-width:100%}</style>'+page+"</html>"
 open("copy_page.html","w",encoding="utf-8").write(page)
-txt="\n\n".join(f"## {t}\n\n"+"\n\n".join(("\n".join(x) if isinstance(x,list) else ((x[0]+": "+x[1]) if isinstance(x,tuple) else x)) for x in l) for i,t,l,n in secs)
+txt="\n\n".join(f"## {t}\n\n"+"\n\n".join(("\n".join([x["title"]]+["- "+y for y in x["sub"]]) if isinstance(x,dict) else "\n".join(x) if isinstance(x,list) else ((x[0]+": "+x[1]) if isinstance(x,tuple) else x)) for x in l) for i,t,l,n in secs)
 open("Mega_Furniture_Replies.txt","w",encoding="utf-8").write(txt+"\n")

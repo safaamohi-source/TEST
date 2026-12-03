@@ -163,11 +163,34 @@ main=[(t,[l[3]] if t=="طلب رقم العميل" else l) for t,l in main]
 DROP_SUB={"2","4","7","8","12","13"}
 sub=[x for x in sub if x[0] not in DROP_SUB]
 sub=[(str(i+1),t,l) for i,(n,t,l) in enumerate(sub)]
+# ---- round 3 edits ----
+DROP_MAIN2={"الخامات","سعر موديل عمولة","لو العميل مصر على السعر","لو العميل معندوش مقاسات"}
+main=[(t,l) for t,l in main if t not in DROP_MAIN2]
+sub=[]
+main=[(t,(l+["عند حضرتك موديلات و مقاسات في بالك حابب تنفذها"]) if t=="ردود جديدة" else l) for t,l in main]
+main=[(t,(l+["خامة المطبخ خشب كونتر طبيعي وعليه قشرة hpl مقاومه للماء والحرارة والرطوبه"]) if t=="الخامات والأخشاب" else l) for t,l in main]
+WARRANTY=[
+"الضمان بيبدأ من تاريخ الاستلام، ومدته:",
+{"title":"5 سنوات:","sub":[
+"غرف النوم العادية وغرف الأطفال (الأخشاب والإكسسوارات والمفصلات والمجاري).",
+"غرف السفرة والدريسنج.",
+"المطابخ (الأخشاب والإكسسوارات)."]},
+"3 سنوات: الركنات بكل أنواعها (وركنة السرير والسحارة) والأنتريهات.",
+]
+PAYMENT=[
+"المقدم: 50% من إجمالي المبلغ.",
+"الباقي: على دفعتين، وميعادهم بيتنسق وقت كتابة العقد.",
+"طرق الدفع: كاش، أو تحويل بنكي، أو InstaPay فقط.",
+]
+i=[t for t,_ in main].index("الخامات والأخشاب")+1
+main=main[:i]+[("الضمان",WARRANTY),("شروط الدفع",PAYMENT)]+main[i:]
 e=html.escape
 def items(l):
     out=""
     for x in l:
-        if isinstance(x,list):
+        if isinstance(x,dict):
+            out+='<div class="item"><b class="lbl">'+e(x["title"])+'</b><ul class="subl">'+"".join('<li>'+e(y)+'</li>' for y in x["sub"])+'</ul></div>'
+        elif isinstance(x,list):
             out+='<div class="item">'+'<br>'.join(e(y) for y in x)+'</div>'
         elif isinstance(x,tuple):
             out+=f'<div class="item"><span class="lbl">{e(x[0])}:</span> {e(x[1])}</div>'
@@ -176,7 +199,7 @@ def items(l):
 body=""
 for t,l in main:
     body+=f'<section><h2>{e(t)}</h2>{items(l)}</section>'
-body+='<div class="break"></div><h1 class="part">قسم الرد على العملاء اللي بيبعتوا صور</h1>'
+if sub: body+='<div class="break"></div><h1 class="part">قسم الرد على العملاء اللي بيبعتوا صور</h1>'
 for n,t,l in sub:
     body+=f'<section><h3><span class="num">{n}</span>{e(t)}</h3>{items(l)}</section>'
 css=f"""
@@ -197,6 +220,8 @@ h3{{font-size:18pt;font-weight:700;color:#b34100;border-bottom:3px solid #e8590c
 .item{{font-weight:600;background:#f6f6f6;border-right:5px solid #e8590c;border-radius:6px;padding:7px 14px;margin-bottom:12px;break-inside:avoid}}
 .lbl{{color:#b34100;font-weight:700}}
 .break{{break-after:page}}
+.subl{{margin:6px 0 0;padding:0 22px 0 0;list-style:disc;display:block}}
+.subl li{{display:list-item;border:0;background:none;padding:0;margin:0}}
 """
 doc=f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>{css}</style></head><body><header><h1 class="title">مكتبة ردود جاهزة للرسائل - Mega Furniture</h1><p class="sub">ردود قصيرة وطبيعية للكوبي بيست أثناء الرد على العملاء.</p></header>{body}</body></html>'
 pathlib.Path("scripts.html").write_text(doc,encoding="utf-8")
