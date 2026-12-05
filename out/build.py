@@ -199,6 +199,9 @@ CONTACT=[
 i=[t for t,_ in main].index("شروط الدفع")+1
 BRANCHES=[BRANCHES[0]+[""]+BRANCHES[1]]
 main=main[:i]+[("عناوين الفروع",BRANCHES),("مواعيد العمل",HOURS),("للتواصل مع فريق المبيعات",CONTACT)]+main[i:]
+# ---- round 5 edits ----
+INTRO=["أهلًا بيك يا فندم ❤️","مع حضرتك نور مساعده مستر خالد","وهكون معاك للرد على كل استفساراتك ❤️"]
+main=[(t,([INTRO]+l) if t=="ردود جديدة" else l) for t,l in main]
 e=html.escape
 def items(l):
     out=""
