@@ -5,7 +5,7 @@ secs=[("m%d"%i,t,l,None) for i,(t,l) in enumerate(b.main)]+[("s"+n,t,l,n) for n,
 import zlib
 def li(inner,t,lab="نسخ"):
     k="k%08x"%zlib.crc32(t.encode())
-    return f'<li data-k="{k}" data-t="{e(t)}"><span class="r">{inner}</span><div class="acts"><button type="button" class="cp">{lab}</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
+    return f'<li data-k="{k}" data-t="{e(t)}"><span class="r">{inner}</span><div class="acts"><button type="button" class="mv" data-d="-1" title="لفوق">▲</button><button type="button" class="mv" data-d="1" title="لتحت">▼</button><button type="button" class="cp">{lab}</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
 def row(x):
     if isinstance(x,dict):
         t="\n".join([x["title"]]+["- "+y for y in x["sub"]])
@@ -30,7 +30,7 @@ def row_all(l):
     text="\n".join((("      " if lv else "")+("◦ " if lv else ("" if h else "• ")))+t for lv,t,h in ls)
     show="".join('<div'+(' class="ind"' if lv else '')+'>'+('<b>' if h else ('◦ ' if lv else '• '))+e(t)+('</b>' if h else '')+'</div>' for lv,t,h in ls)
     return '<ul>'+li(show,text,'نسخ الكل')+'</ul>'
-body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2>{row_all(l) if t in COPY_ALL else "<ul>"+"".join(row(x) for x in l)+"</ul>"}</section>' for i,t,l,n in secs)
+body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2>{row_all(l) if t in COPY_ALL else "<ul>"+"".join(row(x) for x in l)+"</ul>"}<button type="button" class="addbtn" data-s="{i}">＋ إضافة رد</button></section>' for i,t,l,n in secs)
 page=f'''<title>ردود Mega Furniture</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -64,6 +64,7 @@ li{{flex-wrap:wrap}}
 button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{border-color:var(--bad);color:var(--bad)}}
 button.ed:hover,button.ed:focus-visible{{background:var(--mut);color:var(--card)}}button.rm:hover,button.rm:focus-visible{{background:var(--bad);color:#fff}}
 button.restore{{border-color:var(--ok);color:var(--ok)}}button.restore:hover{{background:var(--ok);color:var(--accfg)}}
+button.mv{{padding:2px 8px;border-color:var(--line);color:var(--mut)}}button.addbtn{{margin-top:10px;padding:4px 16px}}
 li.editing>.r,li.editing>.acts{{display:none}}
 .edbox{{flex-basis:100%;display:flex;flex-direction:column;gap:8px}}
 .edbox textarea{{width:100%;box-sizing:border-box;min-height:110px;font:inherit;line-height:1.7;padding:10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg)}}
@@ -84,15 +85,16 @@ li.editing>.r,li.editing>.acts{{display:none}}
 </main>
 <script>
 (function(){{
-var KEY='mf_state_v1',st={{d:{{}},e:{{}}}},ref=null,busy=Promise.resolve(),orig={{}},ST=document.getElementById('stat'),Q=document.getElementById('q');
-var lis=[].slice.call(document.querySelectorAll('li[data-k]'));
-lis.forEach(function(li){{orig[li.dataset.k]={{h:li.querySelector('.r').innerHTML,t:li.dataset.t,l:li.querySelector('.cp').textContent}}}});
-function norm(s){{return s&&typeof s==='object'?{{d:s.d||{{}},e:s.e||{{}}}}:{{d:{{}},e:{{}}}}}}
-try{{st=norm(JSON.parse(localStorage.getItem(KEY)))}}catch(x){{}}
+var KEY='mf_state_v2',st={{d:{{}},e:{{}},a:{{}},o:{{}}}},ref=null,busy=Promise.resolve(),orig={{}},ST=document.getElementById('stat'),Q=document.getElementById('q');
+function all(){{return [].slice.call(document.querySelectorAll('li[data-k]'))}}
+var proto=document.querySelector('li[data-k]').cloneNode(true);
+all().forEach(function(li){{orig[li.dataset.k]={{h:li.querySelector('.r').innerHTML,t:li.dataset.t,l:li.querySelector('.cp').textContent}}}});
+function norm(s){{s=s&&typeof s==='object'?s:{{}};return {{d:s.d||{{}},e:s.e||{{}},a:s.a||{{}},o:s.o||{{}}}}}}
+try{{st=norm(JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('mf_state_v1')))}}catch(x){{}}
 function local(){{try{{localStorage.setItem(KEY,JSON.stringify(st))}}catch(x){{}}}}
 function save(){{local();
  if(!ref){{ST.textContent='التعديلات محفوظة على الجهاز ده بس';return}}
- var snap={{d:Object.assign({{}},st.d),e:Object.assign({{}},st.e)}};
+ var snap=JSON.parse(JSON.stringify(st));
  busy=busy.then(function(){{return ref.set(snap)}}).then(function(){{ST.textContent='✓ التعديلات محفوظة على حسابك'}},function(){{ST.textContent='التعديلات محفوظة على الجهاز ده بس'}})}}
 function fallback(t){{var s=document.createElement('textarea');s.value=t;s.style.position='fixed';s.style.opacity='0';document.body.appendChild(s);s.select();var ok=false;try{{ok=document.execCommand('copy')}}catch(e){{}}document.body.removeChild(s);return ok}}
 function filter(){{var v=Q.value.trim();
@@ -100,14 +102,23 @@ function filter(){{var v=Q.value.trim();
   s.querySelectorAll('li').forEach(function(li){{var m=!v||li.querySelector('.r').textContent.indexOf(v)>-1;li.hidden=!m;if(m&&!li.classList.contains('del'))any=true}});
   s.hidden=!any}})}}
 function panel(){{var bl=document.getElementById('bl'),n=0;bl.textContent='';
- lis.forEach(function(li){{var k=li.dataset.k;if(!st.d[k])return;n++;
+ all().forEach(function(li){{var k=li.dataset.k;if(!st.d[k])return;n++;
   var d=document.createElement('div');d.className='it';var sp=document.createElement('span');var t=li.dataset.t;sp.textContent=t.length>90?t.slice(0,90)+'…':t;
   var b=document.createElement('button');b.type='button';b.className='restore';b.dataset.k=k;b.textContent='استرجاع';d.appendChild(sp);d.appendChild(b);bl.appendChild(d)}});
  document.getElementById('bn').textContent=n;document.getElementById('bin').hidden=!n}}
+function ulOf(id){{var s=document.getElementById(id);return s&&s.querySelector('ul')}}
 function render(){{
- lis.forEach(function(li){{var k=li.dataset.k,r=li.querySelector('.r'),o=orig[k];
-  if(st.e[k]!=null){{r.textContent=st.e[k];li.dataset.t=st.e[k]}}else{{r.innerHTML=o.h;li.dataset.t=o.t}}
+ Object.keys(st.a).forEach(function(k){{
+  if(document.querySelector('li[data-k="'+k+'"]'))return;
+  var ul=ulOf(st.a[k].s);if(!ul)return;
+  var li=proto.cloneNode(true);li.dataset.k=k;li.classList.remove('del','editing');ul.appendChild(li);
+  orig[k]={{h:'',t:st.a[k].t,l:'نسخ'}}}});
+ all().forEach(function(li){{var k=li.dataset.k,r=li.querySelector('.r'),o=orig[k];
+  if(st.a[k]){{var t=st.a[k].t;r.textContent=t;li.dataset.t=t;o.t=t}}
+  else if(st.e[k]!=null){{r.textContent=st.e[k];li.dataset.t=st.e[k]}}else{{r.innerHTML=o.h;li.dataset.t=o.t}}
   li.classList.toggle('del',!!st.d[k])}});
+ Object.keys(st.o).forEach(function(s){{var ul=ulOf(s);if(!ul)return;
+  var rest=[].slice.call(ul.children).filter(function(x){{return st.o[s].indexOf(x.dataset.k)<0}});st.o[s].forEach(function(k){{var li=ul.querySelector('li[data-k="'+k+'"]');if(li)ul.appendChild(li)}});rest.forEach(function(x){{ul.appendChild(x)}})}});
  filter();panel()}}
 function openEd(li){{var k=li.dataset.k;li.classList.add('editing');
  var box=document.createElement('div');box.className='edbox';
@@ -116,15 +127,33 @@ function openEd(li){{var k=li.dataset.k;li.classList.add('editing');
  function mk(c,t){{var b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.a=c;bar.appendChild(b);return b}}
  function close(){{li.classList.remove('editing');box.remove()}}
  mk('s','حفظ').onclick=function(){{var v=ta.value.replace(/\\s+$/,'');if(!v.trim())return;
-  if(v===orig[k].t)delete st.e[k];else st.e[k]=v;close();save();render()}};
+  if(st.a[k]){{st.a[k].t=v}}else if(v===orig[k].t)delete st.e[k];else st.e[k]=v;close();save();render()}};
  mk('c','إلغاء').onclick=close;
  if(st.e[k]!=null)mk('o','رجوع للأصل').onclick=function(){{delete st.e[k];close();save();render()}};
  box.appendChild(ta);box.appendChild(bar);li.appendChild(box);ta.focus()}}
+function openAdd(btn){{var sec=btn.dataset.s;btn.hidden=true;
+ var box=document.createElement('div');box.className='edbox';
+ var ta=document.createElement('textarea');ta.dir='rtl';ta.placeholder='اكتب الرد الجديد هنا...';
+ var bar=document.createElement('div');bar.className='acts';
+ function mk(t){{var b=document.createElement('button');b.type='button';b.textContent=t;bar.appendChild(b);return b}}
+ function close(){{box.remove();btn.hidden=false}}
+ mk('إضافة').onclick=function(){{var v=ta.value.replace(/\\s+$/,'');if(!v.trim())return;
+  var k='a'+Date.now().toString(36);st.a[k]={{s:sec,t:v}};close();save();render()}};
+ mk('إلغاء').onclick=close;
+ box.appendChild(ta);box.appendChild(bar);btn.parentNode.insertBefore(box,btn);ta.focus()}}
+function move(li,dir){{var ul=li.parentNode,sib=li;
+ do{{sib=dir<0?sib.previousElementSibling:sib.nextElementSibling}}while(sib&&(sib.tagName!=='LI'||sib.classList.contains('del')));
+ if(!sib)return;
+ if(dir<0)ul.insertBefore(li,sib);else ul.insertBefore(sib,li);
+ st.o[ul.parentNode.id]=[].slice.call(ul.children).map(function(x){{return x.dataset.k}});
+ save();render();li.scrollIntoView({{block:'nearest'}})}}
 document.addEventListener('click',function(ev){{
  var b=ev.target.closest('button');if(!b)return;
  if(b.classList.contains('restore')){{delete st.d[b.dataset.k];save();render();return}}
+ if(b.classList.contains('addbtn')){{openAdd(b);return}}
  var li=b.closest('li[data-k]');if(!li)return;var k=li.dataset.k;
  if(b.classList.contains('rm')){{st.d[k]=1;save();render();return}}
+ if(b.classList.contains('mv')){{move(li,+b.dataset.d);return}}
  if(b.classList.contains('ed')){{if(!li.classList.contains('editing'))openEd(li);return}}
  if(b.classList.contains('cp')){{var t=li.dataset.t,l=orig[k].l;
   function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent=l;b.classList.remove('done')}},1400)}}
@@ -139,7 +168,7 @@ render();
  var snap=await Promise.race([r.get(),new Promise(function(_,j){{setTimeout(j,10000)}})]);
  ref=r;
  if(snap.exists){{st=norm(snap.data());local();render();ST.textContent='✓ التعديلات محفوظة على حسابك'}}
- else if(Object.keys(st.d).length||Object.keys(st.e).length)save();
+ else if(Object.keys(st.d).length+Object.keys(st.e).length+Object.keys(st.a).length+Object.keys(st.o).length)save();
 }}catch(x){{ref=null}}}})();
 }})();
 
