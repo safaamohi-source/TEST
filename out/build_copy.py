@@ -5,7 +5,7 @@ secs=[("m%d"%i,t,l,None) for i,(t,l) in enumerate(b.main)]+[("s"+n,t,l,n) for n,
 import zlib
 def li(inner,t,lab="نسخ"):
     k="k%08x"%zlib.crc32(t.encode())
-    return f'<li data-k="{k}" data-t="{e(t)}"><span class="r">{inner}</span><div class="acts"><button type="button" class="mv" data-d="-1" title="لفوق">▲</button><button type="button" class="mv" data-d="1" title="لتحت">▼</button><button type="button" class="cp">{lab}</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
+    return f'<li data-k="{k}" data-t="{e(t)}"><button type="button" class="cp">{lab}</button><span class="r">{inner}</span><div class="acts"><button type="button" class="mv" data-d="-1" title="لفوق">▲</button><button type="button" class="mv" data-d="1" title="لتحت">▼</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
 def row(x):
     if isinstance(x,dict):
         t="\n".join([x["title"]]+["- "+y for y in x["sub"]])
@@ -30,8 +30,8 @@ def row_all(l):
     if ls and ls[0][2] and False: pass
     text="\n".join((("      " if lv else "")+("◦ " if lv else ("" if h else "• ")))+t for lv,t,h in ls)
     show="".join('<div'+(' class="ind"' if lv else '')+'>'+('<b>' if h else ('◦ ' if lv else '• '))+e(t)+('</b>' if h else '')+'</div>' for lv,t,h in ls)
-    return '<ul>'+li(show,text,'نسخ الكل')+'</ul>'
-body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2>{row_all(l) if t in COPY_ALL else "<ul>"+"".join(row(x) for x in l)+"</ul>"}<button type="button" class="addbtn" data-s="{i}">＋ إضافة رد</button></section>' for i,t,l,n in secs)
+    return li(show,text,'نسخ الكل')
+body='<section id="all"><ul>'+"".join(row_all(l) if t in COPY_ALL else "".join(row(x) for x in l) for i,t,l,n in secs)+'</ul></section>'
 page=f'''<title>ردود Mega Furniture</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -60,6 +60,7 @@ button:hover,button:focus-visible{{background:var(--acc);color:var(--accfg);outl
 button.done{{background:var(--ok);border-color:var(--ok);color:var(--accfg)}}
 li[hidden],section[hidden],li.del{{display:none!important}}
 li{{flex-wrap:wrap}}
+li>.cp{{align-self:center}}
 .r{{white-space:pre-line;flex:1}}
 .acts{{display:flex;gap:6px;flex:none;flex-wrap:wrap}}
 button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{border-color:var(--bad);color:var(--bad)}}
@@ -80,9 +81,9 @@ li.editing>.r,li.editing>.acts{{display:none}}
 <h1>مكتبة ردود جاهزة للرسائل - Mega Furniture</h1>
 <p class="sub">اضغط "نسخ" جنب أي رد وهيتنسخ بالعربي صح، جاهز للصق.</p>
 <input id="q" type="search" placeholder="دوّر على رد..." aria-label="بحث في الردود">
-<div id="top"><select id="ts" aria-label="القسم">{opts}</select><button type="button" class="addbtn" id="tb" data-s="m0">＋ إضافة رد</button></div>
+<div id="top"><button type="button" class="addbtn" id="tb" data-s="all">＋ إضافة رد</button></div>
 <p id="stat"></p>
-<nav>{nav}</nav>
+
 {body}
 <details id="bin" hidden><summary>الجمل المحذوفة (<span id="bn">0</span>)</summary><div id="bl"></div></details>
 </main>
@@ -109,7 +110,7 @@ function panel(){{var bl=document.getElementById('bl'),n=0;bl.textContent='';
   var d=document.createElement('div');d.className='it';var sp=document.createElement('span');var t=li.dataset.t;sp.textContent=t.length>90?t.slice(0,90)+'…':t;
   var b=document.createElement('button');b.type='button';b.className='restore';b.dataset.k=k;b.textContent='استرجاع';d.appendChild(sp);d.appendChild(b);bl.appendChild(d)}});
  document.getElementById('bn').textContent=n;document.getElementById('bin').hidden=!n}}
-function ulOf(id){{var s=document.getElementById(id);return s&&s.querySelector('ul')}}
+function ulOf(id){{var s=document.getElementById('all');return s&&s.querySelector('ul')}}
 function render(){{
  Object.keys(st.a).forEach(function(k){{
   if(document.querySelector('li[data-k="'+k+'"]'))return;
@@ -120,7 +121,7 @@ function render(){{
   if(st.a[k]){{var t=st.a[k].t;r.textContent=t;li.dataset.t=t;o.t=t}}
   else if(st.e[k]!=null){{r.textContent=st.e[k];li.dataset.t=st.e[k]}}else{{r.innerHTML=o.h;li.dataset.t=o.t}}
   li.classList.toggle('del',!!st.d[k])}});
- Object.keys(st.o).forEach(function(s){{var ul=ulOf(s);if(!ul)return;
+ Object.keys(st.o).forEach(function(s){{var ul=ulOf(s);if(!ul||s!=='all')return;
   var rest=[].slice.call(ul.children).filter(function(x){{return st.o[s].indexOf(x.dataset.k)<0}});st.o[s].forEach(function(k){{var li=ul.querySelector('li[data-k="'+k+'"]');if(li)ul.appendChild(li)}});rest.forEach(function(x){{ul.appendChild(x)}})}});
  filter();panel()}}
 function openEd(li){{var k=li.dataset.k;li.classList.add('editing');
@@ -141,7 +142,7 @@ function openAdd(btn){{var sec=btn.dataset.s;btn.hidden=true;
  function mk(t){{var b=document.createElement('button');b.type='button';b.textContent=t;bar.appendChild(b);return b}}
  function close(){{box.remove();btn.hidden=false}}
  mk('إضافة').onclick=function(){{var v=ta.value.replace(/\\s+$/,'');if(!v.trim())return;
-  var k='a'+Date.now().toString(36);st.a[k]={{s:sec,t:v}};close();save();render();var n=document.querySelector('li[data-k="'+k+'"]');if(n)n.scrollIntoView({{block:'center'}})}};
+  var k='a'+Date.now().toString(36);st.a[k]={{s:sec,t:v}};close();render();var u=ulOf();st.o.all=[k].concat([].slice.call(u.children).map(function(x){{return x.dataset.k}}).filter(function(x){{return x!==k}}));save();render();var n=document.querySelector('li[data-k="'+k+'"]');if(n)n.scrollIntoView({{block:'center'}})}};
  mk('إلغاء').onclick=close;
  box.appendChild(ta);box.appendChild(bar);btn.parentNode.insertBefore(box,btn);ta.focus()}}
 function move(li,dir){{var ul=li.parentNode,sib=li;
@@ -162,7 +163,7 @@ document.addEventListener('click',function(ev){{
   function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent=l;b.classList.remove('done')}},1400)}}
   if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(t).then(function(){{mark(true)}},function(){{mark(fallback(t))}})}}else mark(fallback(t))}}
 }});
-Q.addEventListener('input',filter);document.getElementById('ts').addEventListener('change',function(e){{document.getElementById('tb').dataset.s=e.target.value}});
+Q.addEventListener('input',filter);
 render();
 (async function(){{try{{
  var d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;
