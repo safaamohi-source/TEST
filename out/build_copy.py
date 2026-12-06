@@ -59,8 +59,8 @@ button{{flex:none;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;b
 button:hover,button:focus-visible{{background:var(--acc);color:var(--accfg);outline:none}}
 button.done{{background:var(--ok);border-color:var(--ok);color:var(--accfg)}}
 li[hidden],section[hidden],li.del{{display:none!important}}
-li{{flex-wrap:wrap}}
-li>.cp{{align-self:center}}
+li{{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"r r" "cp acts";gap:10px 12px;align-items:center}}
+li>.r{{grid-area:r}}li>.cp{{grid-area:cp}}li>.acts{{grid-area:acts;justify-self:end}}
 .r{{white-space:pre-line;flex:1}}
 .acts{{display:flex;gap:6px;flex:none;flex-wrap:wrap}}
 button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{border-color:var(--bad);color:var(--bad)}}
@@ -68,14 +68,14 @@ button.ed:hover,button.ed:focus-visible{{background:var(--mut);color:var(--card)
 button.restore{{border-color:var(--ok);color:var(--ok)}}button.restore:hover{{background:var(--ok);color:var(--accfg)}}
 button.mv{{padding:2px 8px;border-color:var(--line);color:var(--mut)}}button.addbtn{{margin-top:10px;padding:4px 16px}}
 #top{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}}#top .edbox{{flex-basis:100%}}#ts{{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);max-width:60%}}#top button.addbtn{{margin-top:0}}
-li.editing>.r,li.editing>.acts{{display:none}}
-.edbox{{flex-basis:100%;display:flex;flex-direction:column;gap:8px}}
+li.editing>.r,li.editing>.acts,li.editing>.cp{{display:none}}
+.edbox{{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}}
 .edbox textarea{{width:100%;box-sizing:border-box;min-height:110px;font:inherit;line-height:1.7;padding:10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg)}}
 #stat{{color:var(--mut);font-size:.85rem;margin:6px 0 0}}
 #bin{{margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}}
 #bin summary{{cursor:pointer;font-weight:700}}
 #bin div.it{{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}}
-@media(max-width:480px){{li{{flex-direction:column;align-items:stretch}}.acts{{align-self:flex-start}}}}
+
 </style>
 <main dir="rtl" lang="ar">
 <h1>مكتبة ردود جاهزة للرسائل - Mega Furniture</h1>
