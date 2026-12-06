@@ -13,6 +13,7 @@ def row(x):
     if isinstance(x,list): return li('<br>'.join(e(y) for y in x),"\n".join(x))
     if isinstance(x,tuple): lab,txt=x; return li(f'<b>{e(lab)}:</b> {e(txt)}',txt)
     return li(e(x),x)
+opts="".join(f'<option value="{i}">{e(t)}</option>' for i,t,l,n in secs)
 nav="".join(f'<a href="#{i}">{(n+") " if n else "")}{e(t)}</a>' for i,t,l,n in secs)
 COPY_ALL={"الضمان","شروط الدفع"}
 def flat(l):
@@ -65,6 +66,7 @@ button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{b
 button.ed:hover,button.ed:focus-visible{{background:var(--mut);color:var(--card)}}button.rm:hover,button.rm:focus-visible{{background:var(--bad);color:#fff}}
 button.restore{{border-color:var(--ok);color:var(--ok)}}button.restore:hover{{background:var(--ok);color:var(--accfg)}}
 button.mv{{padding:2px 8px;border-color:var(--line);color:var(--mut)}}button.addbtn{{margin-top:10px;padding:4px 16px}}
+#top{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}}#top .edbox{{flex-basis:100%}}#ts{{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);max-width:60%}}#top button.addbtn{{margin-top:0}}
 li.editing>.r,li.editing>.acts{{display:none}}
 .edbox{{flex-basis:100%;display:flex;flex-direction:column;gap:8px}}
 .edbox textarea{{width:100%;box-sizing:border-box;min-height:110px;font:inherit;line-height:1.7;padding:10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg)}}
@@ -78,6 +80,7 @@ li.editing>.r,li.editing>.acts{{display:none}}
 <h1>مكتبة ردود جاهزة للرسائل - Mega Furniture</h1>
 <p class="sub">اضغط "نسخ" جنب أي رد وهيتنسخ بالعربي صح، جاهز للصق.</p>
 <input id="q" type="search" placeholder="دوّر على رد..." aria-label="بحث في الردود">
+<div id="top"><select id="ts" aria-label="القسم">{opts}</select><button type="button" class="addbtn" id="tb" data-s="m0">＋ إضافة رد</button></div>
 <p id="stat"></p>
 <nav>{nav}</nav>
 {body}
@@ -138,7 +141,7 @@ function openAdd(btn){{var sec=btn.dataset.s;btn.hidden=true;
  function mk(t){{var b=document.createElement('button');b.type='button';b.textContent=t;bar.appendChild(b);return b}}
  function close(){{box.remove();btn.hidden=false}}
  mk('إضافة').onclick=function(){{var v=ta.value.replace(/\\s+$/,'');if(!v.trim())return;
-  var k='a'+Date.now().toString(36);st.a[k]={{s:sec,t:v}};close();save();render()}};
+  var k='a'+Date.now().toString(36);st.a[k]={{s:sec,t:v}};close();save();render();var n=document.querySelector('li[data-k="'+k+'"]');if(n)n.scrollIntoView({{block:'center'}})}};
  mk('إلغاء').onclick=close;
  box.appendChild(ta);box.appendChild(bar);btn.parentNode.insertBefore(box,btn);ta.focus()}}
 function move(li,dir){{var ul=li.parentNode,sib=li;
@@ -159,7 +162,7 @@ document.addEventListener('click',function(ev){{
   function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent=l;b.classList.remove('done')}},1400)}}
   if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(t).then(function(){{mark(true)}},function(){{mark(fallback(t))}})}}else mark(fallback(t))}}
 }});
-Q.addEventListener('input',filter);
+Q.addEventListener('input',filter);document.getElementById('ts').addEventListener('change',function(e){{document.getElementById('tb').dataset.s=e.target.value}});
 render();
 (async function(){{try{{
  var d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;
@@ -167,7 +170,7 @@ render();
  var r=d.doc('data/users/'+id+'/overrides');
  var snap=await Promise.race([r.get(),new Promise(function(_,j){{setTimeout(j,10000)}})]);
  ref=r;
- if(snap.exists){{st=norm(snap.data());local();render();ST.textContent='✓ التعديلات محفوظة على حسابك'}}
+ if(snap.exists){{var rm=norm(snap.data());['d','e','a','o'].forEach(function(f){{st[f]=Object.assign({{}},rm[f],st[f])}});local();render();ST.textContent='✓ التعديلات محفوظة على حسابك'}}
  else if(Object.keys(st.d).length+Object.keys(st.e).length+Object.keys(st.a).length+Object.keys(st.o).length)save();
 }}catch(x){{ref=null}}}})();
 }})();
