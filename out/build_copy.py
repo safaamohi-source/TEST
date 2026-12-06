@@ -2,13 +2,17 @@ import html, json, importlib.util, sys
 spec=importlib.util.spec_from_file_location("b","build.py"); b=importlib.util.module_from_spec(spec); spec.loader.exec_module(b)
 e=html.escape
 secs=[("m%d"%i,t,l,None) for i,(t,l) in enumerate(b.main)]+[("s"+n,t,l,n) for n,t,l in b.sub]
+import zlib
+def li(inner,t,lab="نسخ"):
+    k="k%08x"%zlib.crc32(t.encode())
+    return f'<li data-k="{k}" data-t="{e(t)}"><span class="r">{inner}</span><div class="acts"><button type="button" class="cp">{lab}</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
 def row(x):
     if isinstance(x,dict):
         t="\n".join([x["title"]]+["- "+y for y in x["sub"]])
-        return '<li><span class="r"><b>'+e(x["title"])+'</b><br>'+"<br>".join("• "+e(y) for y in x["sub"])+'</span><button type="button" data-t="'+e(t)+'">نسخ</button></li>'
-    if isinstance(x,list): return '<li><span class="r">'+'<br>'.join(e(y) for y in x)+'</span><button type="button" data-t="'+e("\n".join(x))+'">نسخ</button></li>'
-    if isinstance(x,tuple): lab,txt=x; return f'<li><span class="r"><b>{e(lab)}:</b> {e(txt)}</span><button type="button" data-t="{e(txt)}">نسخ</button></li>'
-    return f'<li><span class="r">{e(x)}</span><button type="button" data-t="{e(x)}">نسخ</button></li>'
+        return li('<b>'+e(x["title"])+'</b><br>'+"<br>".join("• "+e(y) for y in x["sub"]),t)
+    if isinstance(x,list): return li('<br>'.join(e(y) for y in x),"\n".join(x))
+    if isinstance(x,tuple): lab,txt=x; return li(f'<b>{e(lab)}:</b> {e(txt)}',txt)
+    return li(e(x),x)
 nav="".join(f'<a href="#{i}">{(n+") " if n else "")}{e(t)}</a>' for i,t,l,n in secs)
 COPY_ALL={"الضمان","شروط الدفع"}
 def flat(l):
@@ -25,15 +29,15 @@ def row_all(l):
     if ls and ls[0][2] and False: pass
     text="\n".join((("      " if lv else "")+("◦ " if lv else ("" if h else "• ")))+t for lv,t,h in ls)
     show="".join('<div'+(' class="ind"' if lv else '')+'>'+('<b>' if h else ('◦ ' if lv else '• '))+e(t)+('</b>' if h else '')+'</div>' for lv,t,h in ls)
-    return '<ul><li><span class="r">'+show+'</span><button type="button" data-t="'+e(text)+'">نسخ الكل</button></li></ul>'
+    return '<ul>'+li(show,text,'نسخ الكل')+'</ul>'
 body="".join(f'<section id="{i}"><h2>{(f"<span>{n}</span>" if n else "")}{e(t)}</h2>{row_all(l) if t in COPY_ALL else "<ul>"+"".join(row(x) for x in l)+"</ul>"}</section>' for i,t,l,n in secs)
 page=f'''<title>ردود Mega Furniture</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
 /* single column of reply rows, each with its own copy button */
-:root{{--bg:#fbfaf8;--fg:#17140f;--mut:#5d564c;--card:#fff;--line:#e4ded4;--acc:#c2410c;--accfg:#fff;--ok:#15803d;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}}
-@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#16130f;--fg:#f3efe8;--mut:#b3aa9c;--card:#201c16;--line:#3a342b;--acc:#fb923c;--accfg:#1a1208;--ok:#4ade80;color-scheme:dark}}}}
-:root[data-theme="dark"]{{--bg:#16130f;--fg:#f3efe8;--mut:#b3aa9c;--card:#201c16;--line:#3a342b;--acc:#fb923c;--accfg:#1a1208;--ok:#4ade80;color-scheme:dark}}
+:root{{--bg:#fbfaf8;--fg:#17140f;--mut:#5d564c;--card:#fff;--line:#e4ded4;--acc:#c2410c;--accfg:#fff;--ok:#15803d;--bad:#b91c1c;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}}
+@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#16130f;--fg:#f3efe8;--mut:#b3aa9c;--card:#201c16;--line:#3a342b;--acc:#fb923c;--accfg:#1a1208;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}}}
+:root[data-theme="dark"]{{--bg:#16130f;--fg:#f3efe8;--mut:#b3aa9c;--card:#201c16;--line:#3a342b;--acc:#fb923c;--accfg:#1a1208;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
 body{{background:var(--bg);color:var(--fg);padding-inline:16px;padding-block:20px 60px;font-size:17px;line-height:1.8}}
 main{{max-width:760px;margin-inline:auto}}
 h1{{font-size:1.7rem;margin:0;text-wrap:balance}}
@@ -53,27 +57,92 @@ li{{display:flex;gap:12px;align-items:center;justify-content:space-between;backg
 button{{flex:none;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:2px 14px}}
 button:hover,button:focus-visible{{background:var(--acc);color:var(--accfg);outline:none}}
 button.done{{background:var(--ok);border-color:var(--ok);color:var(--accfg)}}
-li[hidden],section[hidden]{{display:none!important}}
-@media(max-width:480px){{li{{flex-direction:column;align-items:stretch}}button{{align-self:flex-start}}}}
+li[hidden],section[hidden],li.del{{display:none!important}}
+li{{flex-wrap:wrap}}
+.r{{white-space:pre-line;flex:1}}
+.acts{{display:flex;gap:6px;flex:none;flex-wrap:wrap}}
+button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{border-color:var(--bad);color:var(--bad)}}
+button.ed:hover,button.ed:focus-visible{{background:var(--mut);color:var(--card)}}button.rm:hover,button.rm:focus-visible{{background:var(--bad);color:#fff}}
+button.restore{{border-color:var(--ok);color:var(--ok)}}button.restore:hover{{background:var(--ok);color:var(--accfg)}}
+li.editing>.r,li.editing>.acts{{display:none}}
+.edbox{{flex-basis:100%;display:flex;flex-direction:column;gap:8px}}
+.edbox textarea{{width:100%;box-sizing:border-box;min-height:110px;font:inherit;line-height:1.7;padding:10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg)}}
+#stat{{color:var(--mut);font-size:.85rem;margin:6px 0 0}}
+#bin{{margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}}
+#bin summary{{cursor:pointer;font-weight:700}}
+#bin div.it{{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}}
+@media(max-width:480px){{li{{flex-direction:column;align-items:stretch}}.acts{{align-self:flex-start}}}}
 </style>
 <main dir="rtl" lang="ar">
 <h1>مكتبة ردود جاهزة للرسائل - Mega Furniture</h1>
 <p class="sub">اضغط "نسخ" جنب أي رد وهيتنسخ بالعربي صح، جاهز للصق.</p>
 <input id="q" type="search" placeholder="دوّر على رد..." aria-label="بحث في الردود">
+<p id="stat"></p>
 <nav>{nav}</nav>
 {body}
+<details id="bin" hidden><summary>الجمل المحذوفة (<span id="bn">0</span>)</summary><div id="bl"></div></details>
 </main>
 <script>
-function fallback(t,btn){{var s=document.createElement('textarea');s.value=t;s.style.position='fixed';s.style.opacity='0';document.body.appendChild(s);s.select();var ok=false;try{{ok=document.execCommand('copy')}}catch(e){{}}document.body.removeChild(s);return ok}}
+(function(){{
+var KEY='mf_state_v1',st={{d:{{}},e:{{}}}},ref=null,busy=Promise.resolve(),orig={{}},ST=document.getElementById('stat'),Q=document.getElementById('q');
+var lis=[].slice.call(document.querySelectorAll('li[data-k]'));
+lis.forEach(function(li){{orig[li.dataset.k]={{h:li.querySelector('.r').innerHTML,t:li.dataset.t,l:li.querySelector('.cp').textContent}}}});
+function norm(s){{return s&&typeof s==='object'?{{d:s.d||{{}},e:s.e||{{}}}}:{{d:{{}},e:{{}}}}}}
+try{{st=norm(JSON.parse(localStorage.getItem(KEY)))}}catch(x){{}}
+function local(){{try{{localStorage.setItem(KEY,JSON.stringify(st))}}catch(x){{}}}}
+function save(){{local();
+ if(!ref){{ST.textContent='التعديلات محفوظة على الجهاز ده بس';return}}
+ var snap={{d:Object.assign({{}},st.d),e:Object.assign({{}},st.e)}};
+ busy=busy.then(function(){{return ref.set(snap)}}).then(function(){{ST.textContent='✓ التعديلات محفوظة على حسابك'}},function(){{ST.textContent='التعديلات محفوظة على الجهاز ده بس'}})}}
+function fallback(t){{var s=document.createElement('textarea');s.value=t;s.style.position='fixed';s.style.opacity='0';document.body.appendChild(s);s.select();var ok=false;try{{ok=document.execCommand('copy')}}catch(e){{}}document.body.removeChild(s);return ok}}
+function filter(){{var v=Q.value.trim();
+ document.querySelectorAll('section').forEach(function(s){{var any=false;
+  s.querySelectorAll('li').forEach(function(li){{var m=!v||li.querySelector('.r').textContent.indexOf(v)>-1;li.hidden=!m;if(m&&!li.classList.contains('del'))any=true}});
+  s.hidden=!any}})}}
+function panel(){{var bl=document.getElementById('bl'),n=0;bl.textContent='';
+ lis.forEach(function(li){{var k=li.dataset.k;if(!st.d[k])return;n++;
+  var d=document.createElement('div');d.className='it';var sp=document.createElement('span');var t=li.dataset.t;sp.textContent=t.length>90?t.slice(0,90)+'…':t;
+  var b=document.createElement('button');b.type='button';b.className='restore';b.dataset.k=k;b.textContent='استرجاع';d.appendChild(sp);d.appendChild(b);bl.appendChild(d)}});
+ document.getElementById('bn').textContent=n;document.getElementById('bin').hidden=!n}}
+function render(){{
+ lis.forEach(function(li){{var k=li.dataset.k,r=li.querySelector('.r'),o=orig[k];
+  if(st.e[k]!=null){{r.textContent=st.e[k];li.dataset.t=st.e[k]}}else{{r.innerHTML=o.h;li.dataset.t=o.t}}
+  li.classList.toggle('del',!!st.d[k])}});
+ filter();panel()}}
+function openEd(li){{var k=li.dataset.k;li.classList.add('editing');
+ var box=document.createElement('div');box.className='edbox';
+ var ta=document.createElement('textarea');ta.dir='rtl';ta.value=li.dataset.t;ta.rows=Math.min(12,li.dataset.t.split('\\n').length+2);
+ var bar=document.createElement('div');bar.className='acts';
+ function mk(c,t){{var b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.a=c;bar.appendChild(b);return b}}
+ function close(){{li.classList.remove('editing');box.remove()}}
+ mk('s','حفظ').onclick=function(){{var v=ta.value.replace(/\\s+$/,'');if(!v.trim())return;
+  if(v===orig[k].t)delete st.e[k];else st.e[k]=v;close();save();render()}};
+ mk('c','إلغاء').onclick=close;
+ if(st.e[k]!=null)mk('o','رجوع للأصل').onclick=function(){{delete st.e[k];close();save();render()}};
+ box.appendChild(ta);box.appendChild(bar);li.appendChild(box);ta.focus()}}
 document.addEventListener('click',function(ev){{
- var b=ev.target.closest('button[data-t]');if(!b)return;var t=b.dataset.t;
- function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent='نسخ';b.classList.remove('done')}},1400)}}
- if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(t).then(function(){{mark(true)}},function(){{mark(fallback(t))}})}}else mark(fallback(t));
+ var b=ev.target.closest('button');if(!b)return;
+ if(b.classList.contains('restore')){{delete st.d[b.dataset.k];save();render();return}}
+ var li=b.closest('li[data-k]');if(!li)return;var k=li.dataset.k;
+ if(b.classList.contains('rm')){{st.d[k]=1;save();render();return}}
+ if(b.classList.contains('ed')){{if(!li.classList.contains('editing'))openEd(li);return}}
+ if(b.classList.contains('cp')){{var t=li.dataset.t,l=orig[k].l;
+  function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent=l;b.classList.remove('done')}},1400)}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(t).then(function(){{mark(true)}},function(){{mark(fallback(t))}})}}else mark(fallback(t))}}
 }});
-document.getElementById('q').addEventListener('input',function(e){{
- var v=e.target.value.trim();
- document.querySelectorAll('section').forEach(function(s){{var any=false;s.querySelectorAll('li').forEach(function(li){{var m=!v||li.textContent.indexOf(v)>-1;li.hidden=!m;if(m)any=true}});s.hidden=!any}})
-}});
+Q.addEventListener('input',filter);
+render();
+(async function(){{try{{
+ var d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;
+ var id=await u.id();if(!id)return;
+ var r=d.doc('data/users/'+id+'/overrides');
+ var snap=await Promise.race([r.get(),new Promise(function(_,j){{setTimeout(j,10000)}})]);
+ ref=r;
+ if(snap.exists){{st=norm(snap.data());local();render();ST.textContent='✓ التعديلات محفوظة على حسابك'}}
+ else if(Object.keys(st.d).length||Object.keys(st.e).length)save();
+}}catch(x){{ref=null}}}})();
+}})();
+
 </script>'''
 page='<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}img{max-width:100%}</style>'+page+"</html>"
 open("copy_page.html","w",encoding="utf-8").write(page)
