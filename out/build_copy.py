@@ -67,7 +67,7 @@ button.ed{{border-color:var(--mut);color:var(--mut)}}button.rm,button.restore{{b
 button.ed:hover,button.ed:focus-visible{{background:var(--mut);color:var(--card)}}button.rm:hover,button.rm:focus-visible{{background:var(--bad);color:#fff}}
 button.restore{{border-color:var(--ok);color:var(--ok)}}button.restore:hover{{background:var(--ok);color:var(--accfg)}}
 button.mv{{padding:2px 8px;border-color:var(--line);color:var(--mut)}}button.addbtn{{margin-top:10px;padding:4px 16px}}
-#top{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}}#top .edbox{{flex-basis:100%}}#ts{{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);max-width:60%}}#top button.addbtn{{margin-top:0}}
+#top{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}}#top .edbox{{flex-basis:100%}}#ts{{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);max-width:60%}}#top button.addbtn{{margin-top:0}}#bx,#bi{{border-color:var(--mut);color:var(--mut)}}#xbox textarea{{min-height:90px;direction:ltr;font-size:.8rem}}
 li.editing>.r,li.editing>.acts,li.editing>.cp{{display:none}}
 .edbox{{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}}
 .edbox textarea{{width:100%;box-sizing:border-box;min-height:110px;font:inherit;line-height:1.7;padding:10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg)}}
@@ -81,7 +81,7 @@ li.editing>.r,li.editing>.acts,li.editing>.cp{{display:none}}
 <h1>مكتبة ردود جاهزة للرسائل - Mega Furniture</h1>
 <p class="sub">اضغط "نسخ" جنب أي رد وهيتنسخ بالعربي صح، جاهز للصق.</p>
 <input id="q" type="search" placeholder="دوّر على رد..." aria-label="بحث في الردود">
-<div id="top"><button type="button" class="addbtn" id="tb" data-s="all">＋ إضافة رد</button></div>
+<div id="top"><button type="button" class="addbtn" id="tb" data-s="all">＋ إضافة رد</button><button type="button" id="bx">تصدير التعديلات</button><button type="button" id="bi">استيراد التعديلات</button><div id="xbox" class="edbox" hidden></div></div>
 <p id="stat"></p>
 
 {body}
@@ -163,6 +163,16 @@ document.addEventListener('click',function(ev){{
   function mark(ok){{b.textContent=ok?'تم النسخ':'اتحدد النص، انسخه يدوي';b.classList.toggle('done',ok);setTimeout(function(){{b.textContent=l;b.classList.remove('done')}},1400)}}
   if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(t).then(function(){{mark(true)}},function(){{mark(fallback(t))}})}}else mark(fallback(t))}}
 }});
+function xopen(imp){{var x=document.getElementById('xbox');x.hidden=false;x.textContent='';
+ var ta=document.createElement('textarea');ta.dir='ltr';ta.readOnly=!imp;
+ var p=document.createElement('p');p.style.margin='0';p.textContent=imp?'الصق هنا الكود اللي اتصدّر من الجهاز التاني، وبعدين دوس "استيراد". ملحوظة: ده بيستبدل تعديلات الجهاز ده.':'انسخ الكود ده وابعته لنفسك، وبعدين الصقه في "استيراد التعديلات" على الجهاز التاني.';
+ var bar=document.createElement('div');bar.className='acts';
+ function mk(t){{var b=document.createElement('button');b.type='button';b.textContent=t;bar.appendChild(b);return b}}
+ function close(){{x.hidden=true;x.textContent=''}}
+ if(imp){{ta.placeholder='الصق الكود هنا';mk('استيراد').onclick=function(){{try{{var o=JSON.parse(ta.value.trim());if(!o||typeof o!=='object')throw 0;st=norm(o);save();render();close();ST.textContent='✓ تم الاستيراد'}}catch(e){{p.textContent='الكود مش صحيح، اتأكد إنك نسخته كامل.'}}}}}}
+ else{{ta.value=JSON.stringify(st);mk('نسخ الكود').onclick=function(e){{var t=ta.value,b=e.target;ta.select();var ok=fallback(t);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){{b.textContent='تم النسخ'}},function(){{b.textContent=ok?'تم النسخ':'انسخه يدوي'}});else b.textContent=ok?'تم النسخ':'انسخه يدوي'}}}}
+ mk('إغلاق').onclick=close;x.appendChild(p);x.appendChild(ta);x.appendChild(bar);ta.focus();if(!imp)ta.select()}}
+document.getElementById('bx').onclick=function(){{xopen(false)}};document.getElementById('bi').onclick=function(){{xopen(true)}};
 Q.addEventListener('input',filter);
 render();
 (async function(){{try{{
