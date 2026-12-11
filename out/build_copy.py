@@ -3,8 +3,10 @@ spec=importlib.util.spec_from_file_location("b","build.py"); b=importlib.util.mo
 e=html.escape
 secs=[("m%d"%i,t,l,None) for i,(t,l) in enumerate(b.main)]+[("s"+n,t,l,n) for n,t,l in b.sub]
 import zlib
-def li(inner,t,lab="نسخ"):
-    k="k%08x"%zlib.crc32(t.encode())
+ITEMS=[]
+def li(inner,t,lab="نسخ",k=None):
+    k=k or "k%08x"%zlib.crc32(t.encode())
+    ITEMS.append((k,inner,t,lab))
     return f'<li data-k="{k}" data-t="{e(t)}"><button type="button" class="cp">{lab}</button><span class="r">{inner}</span><div class="acts"><button type="button" class="mv" data-d="-1" title="لفوق">▲</button><button type="button" class="mv" data-d="1" title="لتحت">▼</button><button type="button" class="ed">تعديل</button><button type="button" class="rm">حذف</button></div></li>'
 def row(x):
     if isinstance(x,dict):
@@ -31,7 +33,18 @@ def row_all(l):
     text="\n".join((("      " if lv else "")+("◦ " if lv else ("" if h else "• ")))+t for lv,t,h in ls)
     show="".join('<div'+(' class="ind"' if lv else '')+'>'+('<b>' if h else ('◦ ' if lv else '• '))+e(t)+('</b>' if h else '')+'</div>' for lv,t,h in ls)
     return li(show,text,'نسخ الكل')
-body='<section id="all"><ul>'+"".join(row_all(l) if t in COPY_ALL else "".join(row(x) for x in l) for i,t,l,n in secs)+'</ul></section>'
+body0="".join(row_all(l) if t in COPY_ALL else "".join(row(x) for x in l) for i,t,l,n in secs)
+import json as _j
+ST=_j.load(open("state.json",encoding="utf-8"))
+byk={k:(inner,t,lab) for k,inner,t,lab in ITEMS}
+for k,v in ST["e"].items():
+    if k in byk: byk[k]=(e(v),v,byk[k][2])
+for k,v in ST["a"].items(): byk[k]=(e(v["t"]),v["t"],"نسخ")
+_o=ST["o"].get("all",[])
+order=[k for k in _o if k in byk]+[k for k,*_r in ITEMS if k not in _o]
+order=[k for k in order if not ST["d"].get(k)]
+final=[(k,)+byk[k] for k in order]
+body='<section id="all"><ul>'+"".join(li(inner,t,lab,k) for k,inner,t,lab in final)+'</ul></section>'
 page=f'''<title>ردود Mega Furniture</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -189,5 +202,5 @@ render();
 </script>'''
 page='<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}img{max-width:100%}</style>'+page+"</html>"
 open("copy_page.html","w",encoding="utf-8").write(page)
-txt="\n\n".join(f"## {t}\n\n"+"\n\n".join(("\n".join([x["title"]]+["- "+y for y in x["sub"]]) if isinstance(x,dict) else "\n".join(x) if isinstance(x,list) else ((x[0]+": "+x[1]) if isinstance(x,tuple) else x)) for x in l) for i,t,l,n in secs)
+txt="\n\n".join(t for k,inner,t,lab in final)
 open("Mega_Furniture_Replies.txt","w",encoding="utf-8").write(txt+"\n")
